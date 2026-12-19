@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ハングルタイピング - 問題管理メニュー</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+            background-color: #f4f7f9;
+            color: #2c3e50;
+            padding: 24px 16px;
+        }
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+            padding: 24px 32px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
+        }
+        h1 { font-size: 1.5rem; color: #2c3e50; }
+        h2 { font-size: 1.08rem; margin-bottom: 12px; color: #34495e; }
+        .btn {
+            padding: 0.55rem 1.1rem;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s;
+        }
+        .btn:hover:not(:disabled) { opacity: 0.85; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background-color: #4a90e2; color: #fff; }
+        .btn-success { background-color: #27ae60; color: #fff; }
+        .btn-secondary { background-color: #7f8c8d; color: #fff; }
+        .btn-danger { background-color: #e74c3c; color: #fff; }
+        .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; border-radius: 6px; }
+        .card {
+            background: #f8fafc;
+            border: 1px solid #e1e8ed;
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 0.85rem; font-weight: bold; color: #555; }
+        input[type="text"], select {
+            padding: 0.55rem 0.8rem;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: #fff;
+            width: 100%;
+        }
+        input[type="text"]:focus, select:focus { outline: none; border-color: #4a90e2; }
+        .hint { font-size: 0.78rem; color: #64748b; }
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+        .filter-tab {
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #2c3e50;
+            font-size: 0.84rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .filter-tab.active {
+            background: #2c3e50;
+            color: #fff;
+            border-color: #2c3e50;
+        }
+        .csv-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #e1e8ed;
+            border-radius: 8px;
+            background: #fff;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+        th, td {
+            padding: 0.65rem 0.85rem;
+            border-bottom: 1px solid #eef2f5;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th { background-color: #f1f5f9; color: #475569; font-weight: bold; white-space: nowrap; }
+        .badge {
+            display: inline-block;
+            padding: 0.22rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .badge-warn { background: #fef3c7; color: #b45309; }
+        .actions-cell { display: flex; gap: 6px; white-space: nowrap; }
+        .status-msg { margin-top: 10px; font-size: 0.9rem; font-weight: bold; min-height: 1.2rem; }
+        .jamo-preview { font-family: monospace; letter-spacing: 0.1em; color: #475569; }
+        .stroke-preview { font-size: 0.82rem; font-weight: bold; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>ハングルタイピング 問題管理メニュー</h1>
+                <p class="hint" style="margin-top:4px;">Firebase Firestore 版管理ツール（typing_words）</p>
+            </div>
+            <a href="index.html" class="btn btn-secondary">← ゲーム画面へ戻る</a>
+        </div>
+
+        <div class="card">
+            <h2 id="formTitle">新規問題の登録</h2>
+            <form id="wordForm">
+                <input type="hidden" id="editId" value="">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="koreanInput">韓国語（出題文） *</label>
+                        <input type="text" id="koreanInput" placeholder="例: 안녕하세요" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="jamoInput">入力字母（自動分解・編集可） *</label>
+                        <input type="text" id="jamoInput" placeholder="例: ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="courseSelect">コース *</label>
+                        <select id="courseSelect" required>
+                            <optgroup label="基礎1">
+                                <option value="基礎1-1">基礎1-1</option>
+                                <option value="基礎1-2">基礎1-2</option>
+                            </optgroup>
+                            <optgroup label="基礎2">
+                                <option value="基礎2-1">基礎2-1</option>
+                                <option value="基礎2-2">基礎2-2</option>
+                            </optgroup>
+                            <optgroup label="応用">
+                                <option value="応用-1">応用-1（1〜3文字）</option>
+                                <option value="応用-2">応用-2（4〜6文字）</option>
+                                <option value="応用-3">応用-3（7文字〜）</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="categoryInput">カテゴリ・メモ（任意）</label>
+                        <input type="text" id="categoryInput" placeholder="例: あいさつ">
+                    </div>
+                </div>
+                <div id="liveStrokeCheck" class="stroke-preview"></div>
+                <div style="display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap;">
+                    <button type="submit" id="submitBtn" class="btn btn-success">登録する</button>
+                    <button type="button" id="cancelEditBtn" class="btn btn-secondary" style="display:none;">編集をキャンセル</button>
+                    <span class="hint">※韓国語を入力すると2ボル式配列の字母へ自動分解されます。応用コース選択中は文字数に応じて自動判定されます。</span>
+                </div>
+                <div id="statusMsg" class="status-msg"></div>
+            </form>
+        </div>
+
+        <div class="toolbar">
+            <div class="filter-tabs" id="filterTabs">
+                <button type="button" class="filter-tab active" data-course="ALL">すべて (<span id="count-ALL">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="基礎1-1">基礎1-1 (<span id="count-基礎1-1">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="基礎1-2">基礎1-2 (<span id="count-基礎1-2">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="基礎2-1">基礎2-1 (<span id="count-基礎2-1">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="基礎2-2">基礎2-2 (<span id="count-基礎2-2">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="応用-1">応用-1 (<span id="count-応用-1">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="応用-2">応用-2 (<span id="count-応用-2">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="応用-3">応用-3 (<span id="count-応用-3">0</span>)</button>
+                <button type="button" class="filter-tab" data-course="UNASSIGNED">未分類 (<span id="count-UNASSIGNED">0</span>)</button>
+            </div>
+            <div class="csv-actions">
+                <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm">CSVエクスポート</button>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    CSVインポート
+                    <input type="file" id="csvFileInput" accept=".csv" style="display:none;">
+                </label>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>コース</th>
+                        <th>韓国語</th>
+                        <th>入力字母</th>
+                        <th>カテゴリ</th>
+                        <th>打鍵チェック</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="wordsTableBody">
+                    <tr><td colspan="7" style="text-align:center;">読み込み中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script type="module">
+        import { fetchWords, addWord, updateWord, deleteWord as deleteWordFromDb } from './firebase-api.js';
+
+        const COURSES = ['基礎1-1', '基礎1-2', '基礎2-1', '基礎2-2', '応用-1', '応用-2', '応用-3'];
+        const CHOSEONG = [
+            'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ',
+            'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+        ];
+        const JUNGSEONG = [
+            'ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ',
+            ['ㅗ', 'ㅏ'], ['ㅗ', 'ㅐ'], ['ㅗ', 'ㅣ'],
+            'ㅛ', 'ㅜ',
+            ['ㅜ', 'ㅓ'], ['ㅜ', 'ㅔ'], ['ㅜ', 'ㅣ'],
+            'ㅠ', 'ㅡ',
+            ['ㅡ', 'ㅣ'],
+            'ㅣ'
+        ];
+        const JONGSEONG = [
+            '', 'ㄱ', 'ㄲ', ['ㄱ', 'ㅅ'], 'ㄴ', ['ㄴ', 'ㅈ'], ['ㄴ', 'ㅎ'],
+            'ㄷ', 'ㄹ', ['ㄹ', 'ㄱ'], ['ㄹ', 'ㅁ'], ['ㄹ', 'ㅂ'], ['ㄹ', 'ㅅ'],
+            ['ㄹ', 'ㅌ'], ['ㄹ', 'ㅍ'], ['ㄹ', 'ㅎ'], 'ㅁ', 'ㅂ', ['ㅂ', 'ㅅ'],
+            'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+        ];
+        const complexJamoMap = {
+            'ㄳ': ['ㄱ', 'ㅅ'], 'ㄵ': ['ㄴ', 'ㅈ'], 'ㄶ': ['ㄴ', 'ㅎ'],
+            'ㄺ': ['ㄹ', 'ㄱ'], 'ㄻ': ['ㄹ', 'ㅁ'], 'ㄼ': ['ㄹ', 'ㅂ'],
+            'ㄽ': ['ㄹ', 'ㅅ'], 'ㄾ': ['ㄹ', 'ㅌ'], 'ㄿ': ['ㄹ', 'ㅍ'],
+            'ㅀ': ['ㄹ', 'ㅎ'], 'ㅄ': ['ㅂ', 'ㅅ'],
+            'ㅘ': ['ㅗ', 'ㅏ'], 'ㅙ': ['ㅗ', 'ㅐ'], 'ㅚ': ['ㅗ', 'ㅣ'],
+            'ㅝ': ['ㅜ', 'ㅓ'], 'ㅞ': ['ㅜ', 'ㅔ'], 'ㅟ': ['ㅜ', 'ㅣ'],
+            'ㅢ': ['ㅡ', 'ㅣ']
+        };
+
+        function decomposeKorean(text) {
+            const result = [];
+            for (const ch of text) {
+                const code = ch.charCodeAt(0);
+                if (code >= 0xAC00 && code <= 0xD7A3) {
+                    const offset = code - 0xAC00;
+                    const cho = Math.floor(offset / 588);
+                    const jung = Math.floor((offset % 588) / 28);
+                    const jong = offset % 28;
+                    result.push(CHOSEONG[cho]);
+                    const v = JUNGSEONG[jung];
+                    if (Array.isArray(v)) result.push(...v);
+                    else result.push(v);
+                    if (jong > 0) {
+                        const f = JONGSEONG[jong];
+                        if (Array.isArray(f)) result.push(...f);
+                        else result.push(f);
+                    }
+                } else if (complexJamoMap[ch]) {
+                    result.push(...complexJamoMap[ch]);
+                } else {
+                    result.push(ch);
+                }
+            }
+            return result.join('');
+        }
+
+        function evaluateStrokes(korean, jamo) {
+            const counts = korean.split('').map(c => {
+                if (complexJamoMap[c]) return 2;
+                const code = c.charCodeAt(0);
+                if (code === 32 || code < 0xAC00 || code > 0xD7A3) return 1;
+                const offset = code - 0xAC00;
+                const medialIdx = Math.floor(offset / 28) % 21;
+                const finalIdx = offset % 28;
+                let strokeCount = 1;
+                const doubleVowels = [9, 10, 11, 14, 15, 16, 19];
+                strokeCount += doubleVowels.includes(medialIdx) ? 2 : 1;
+                if (finalIdx > 0) {
+                    const doubleBatchim = [3, 5, 6, 9, 10, 11, 12, 13, 14, 15, 18];
+                    strokeCount += doubleBatchim.includes(finalIdx) ? 2 : 1;
+                }
+                return strokeCount;
+            });
+
+            const physicalJamo = [];
+            for (const ch of jamo.split('')) {
+                if (complexJamoMap[ch]) physicalJamo.push(...complexJamoMap[ch]);
+                else physicalJamo.push(ch);
+            }
+            const expected = counts.reduce((a, b) => a + b, 0);
+            return { ok: expected === physicalJamo.length, expected, actual: physicalJamo.length };
+        }
+
+        function parseCsvLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === ',' && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current);
+            return result;
+        }
+
+        function csvEscape(val) {
+            const s = String(val ?? '');
+            return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        }
+
+        let allWords = [];
+        let currentFilter = 'ALL';
+        let manualJamoEdited = false;
+
+        const wordForm = document.getElementById('wordForm');
+        const formTitle = document.getElementById('formTitle');
+        const editIdInput = document.getElementById('editId');
+        const koreanInput = document.getElementById('koreanInput');
+        const jamoInput = document.getElementById('jamoInput');
+        const courseSelect = document.getElementById('courseSelect');
+        const categoryInput = document.getElementById('categoryInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const statusMsg = document.getElementById('statusMsg');
+        const liveStrokeCheck = document.getElementById('liveStrokeCheck');
+        const wordsTableBody = document.getElementById('wordsTableBody');
+
+        function showStatus(text, isError = false) {
+            statusMsg.style.color = isError ? '#e74c3c' : '#27ae60';
+            statusMsg.textContent = text;
+        }
+
+        function updateLiveStrokePreview() {
+            const k = koreanInput.value;
+            const j = jamoInput.value;
+            if (!k && !j) {
+                liveStrokeCheck.textContent = '';
+                return;
+            }
+            const res = evaluateStrokes(k, j);
+            if (res.ok) {
+                liveStrokeCheck.style.color = '#27ae60';
+                liveStrokeCheck.textContent = `打鍵数チェック: OK（${res.actual}打鍵）`;
+            } else {
+                liveStrokeCheck.style.color = '#e74c3c';
+                liveStrokeCheck.textContent = `打鍵数チェック: 不一致（韓国語: ${res.expected}打鍵 / 入力字母: ${res.actual}打鍵）`;
+            }
+        }
+
+        function getAppliedCourseByLength(korean) {
+            const len = String(korean || '').replace(/\s+/g, '').length;
+            if (len === 0) return '応用-1';
+            if (len <= 3) return '応用-1';
+            if (len <= 6) return '応用-2';
+            return '応用-3';
+        }
+
+        function syncAppliedCourseByKorean() {
+            const currentVal = courseSelect.value;
+            if (!currentVal.startsWith('応用-')) return;
+            if (!koreanInput.value.trim()) return;
+            courseSelect.value = getAppliedCourseByLength(koreanInput.value);
+        }
+
+        koreanInput.addEventListener('input', () => {
+            if (!manualJamoEdited || !jamoInput.value.trim()) {
+                jamoInput.value = decomposeKorean(koreanInput.value);
+                manualJamoEdited = false;
+            }
+            syncAppliedCourseByKorean();
+            updateLiveStrokePreview();
+        });
+
+        jamoInput.addEventListener('input', () => {
+            manualJamoEdited = true;
+            updateLiveStrokePreview();
+        });
+
+        function resolveCourse(row) {
+            const diff = (row.difficulty || '').trim();
+            const cat = (row.category || '').trim();
+            if (COURSES.includes(diff)) return diff;
+            if (COURSES.includes(cat)) return cat;
+            if (diff === '応用' || cat === '応用') {
+                return getAppliedCourseByLength(row.korean);
+            }
+            return null;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function updateCounts() {
+            document.getElementById('count-ALL').textContent = allWords.length;
+            let unassigned = 0;
+            const counts = {};
+            COURSES.forEach(c => counts[c] = 0);
+
+            allWords.forEach(w => {
+                const c = resolveCourse(w);
+                if (c) counts[c]++;
+                else unassigned++;
+            });
+
+            COURSES.forEach(c => {
+                document.getElementById(`count-${c}`).textContent = counts[c];
+            });
+            document.getElementById('count-UNASSIGNED').textContent = unassigned;
+        }
+
+        function renderTable() {
+            updateCounts();
+
+            const filtered = allWords
+                .map((w, idx) => ({ ...w, rowNo: idx + 1 }))
+                .filter(w => {
+                    const c = resolveCourse(w);
+                    if (currentFilter === 'ALL') return true;
+                    if (currentFilter === 'UNASSIGNED') return c === null;
+                    return c === currentFilter;
+                });
+
+            if (!filtered.length) {
+                wordsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888;">該当する問題がありません</td></tr>';
+                return;
+            }
+
+            wordsTableBody.innerHTML = filtered.map(w => {
+                const course = resolveCourse(w);
+                const courseBadge = course
+                    ? `<span class="badge">${escapeHtml(course)}</span>`
+                    : `<span class="badge badge-warn">未分類 (${escapeHtml(w.difficulty || 'なし')})</span>`;
+
+                const strokeRes = evaluateStrokes(w.korean, w.jamo);
+                const checkLabel = strokeRes.ok
+                    ? `<span style="color:#27ae60;font-weight:bold;">OK (${strokeRes.actual})</span>`
+                    : `<span style="color:#e74c3c;font-weight:bold;">不一致 (${strokeRes.expected}/${strokeRes.actual})</span>`;
+
+                return `
+                    <tr>
+                        <td>${w.rowNo}</td>
+                        <td>${courseBadge}</td>
+                        <td style="font-weight:bold;font-size:1.05rem;">${escapeHtml(w.korean)}</td>
+                        <td class="jamo-preview">${escapeHtml(w.jamo)}</td>
+                        <td>${escapeHtml(w.category || '')}</td>
+                        <td>${checkLabel}</td>
+                        <td class="actions-cell">
+                            <button type="button" class="btn btn-primary btn-sm" data-action="edit" data-id="${escapeHtml(w.id)}">編集</button>
+                            <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(w.id)}">削除</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function loadWords() {
+            try {
+                allWords = await fetchWords();
+                renderTable();
+            } catch (e) {
+                wordsTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#e74c3c;">問題データの読み込みに失敗しました</td></tr>';
+            }
+        }
+
+        function startEdit(id) {
+            const target = allWords.find(w => w.id === id);
+            if (!target) return;
+
+            editIdInput.value = target.id;
+            koreanInput.value = target.korean;
+            jamoInput.value = target.jamo;
+            manualJamoEdited = true;
+
+            const course = resolveCourse(target);
+            courseSelect.value = course || '基礎1-1';
+            categoryInput.value = COURSES.includes((target.category || '').trim()) ? '' : (target.category || '');
+
+            formTitle.textContent = `問題「${target.korean}」を編集`;
+            submitBtn.textContent = '更新する';
+            submitBtn.className = 'btn btn-primary';
+            cancelEditBtn.style.display = 'inline-flex';
+            updateLiveStrokePreview();
+            showStatus('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            editIdInput.value = '';
+            koreanInput.value = '';
+            jamoInput.value = '';
+            categoryInput.value = '';
+            manualJamoEdited = false;
+            liveStrokeCheck.textContent = '';
+            if (COURSES.includes(currentFilter)) {
+                courseSelect.value = currentFilter;
+            }
+            formTitle.textContent = '新規問題の登録';
+            submitBtn.textContent = '登録する';
+            submitBtn.className = 'btn btn-success';
+            cancelEditBtn.style.display = 'none';
+        }
+
+        cancelEditBtn.addEventListener('click', () => {
+            resetForm();
+            showStatus('');
+        });
+
+        wordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = editIdInput.value;
+            const payload = {
+                korean: koreanInput.value.trim(),
+                jamo: jamoInput.value.trim() || decomposeKorean(koreanInput.value.trim()),
+                difficulty: courseSelect.value,
+                category: categoryInput.value.trim()
+            };
+
+            if (!payload.korean || !payload.jamo) {
+                showStatus('韓国語と入力字母は必須です', true);
+                return;
+            }
+
+            const strokeCheck = evaluateStrokes(payload.korean, payload.jamo);
+            if (!strokeCheck.ok) {
+                const proceed = confirm(`打鍵数が一致していません（期待: ${strokeCheck.expected} / 入力: ${strokeCheck.actual}）。このまま保存しますか？`);
+                if (!proceed) return;
+            }
+
+            submitBtn.disabled = true;
+            try {
+                if (id) {
+                    await updateWord(id, payload);
+                    showStatus(`「${payload.korean}」を更新しました`);
+                } else {
+                    await addWord(payload);
+                    showStatus(`「${payload.korean}」を ${payload.difficulty} に登録しました`);
+                }
+                resetForm();
+                await loadWords();
+            } catch (err) {
+                showStatus(err.message || '保存に失敗しました', true);
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        async function deleteWord(id) {
+            const target = allWords.find(w => w.id === id);
+            if (!confirm(`「${target ? target.korean : ''}」を削除しますか？`)) return;
+
+            try {
+                await deleteWordFromDb(id);
+                if (editIdInput.value === id) resetForm();
+                showStatus(`「${target ? target.korean : ''}」を削除しました`);
+                await loadWords();
+            } catch (err) {
+                showStatus(err.message || '削除に失敗しました', true);
+            }
+        }
+
+        wordsTableBody.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            if (btn.dataset.action === 'edit') startEdit(btn.dataset.id);
+            else if (btn.dataset.action === 'delete') deleteWord(btn.dataset.id);
+        });
+
+        document.querySelectorAll('#filterTabs .filter-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('#filterTabs .filter-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentFilter = tab.dataset.course;
+                if (COURSES.includes(currentFilter) && !editIdInput.value) {
+                    courseSelect.value = currentFilter;
+                }
+                renderTable();
+            });
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            const lines = ['korean,jamo,difficulty,category'];
+            allWords.forEach(w => {
+                lines.push([
+                    csvEscape(w.korean),
+                    csvEscape(w.jamo),
+                    csvEscape(w.difficulty),
+                    csvEscape(w.category)
+                ].join(','));
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'questions.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('csvFileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                const rawText = (await file.text()).replace(/^\uFEFF/, '');
+                const lines = rawText.split(/\r?\n/).filter(l => l.trim() !== '');
+                if (lines.length < 2) throw new Error('CSVにデータ行がありません');
+
+                const headers = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
+                const colIdx = {
+                    korean: headers.indexOf('korean'),
+                    jamo: headers.indexOf('jamo'),
+                    difficulty: headers.indexOf('difficulty'),
+                    category: headers.indexOf('category')
+                };
+                if (colIdx.korean === -1) throw new Error('1行目に korean 列がありません');
+
+                const existing = await fetchWords();
+                const existingKeys = new Set(existing.map(d => `${d.korean.trim()}||${d.difficulty.trim()}`));
+
+                let successCount = 0;
+                let skipCount = 0;
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCsvLine(lines[i]);
+                    const korean = (cols[colIdx.korean] || '').trim();
+                    if (!korean) continue;
+
+                    const rawJamo = colIdx.jamo >= 0 ? (cols[colIdx.jamo] || '').trim() : '';
+                    const jamo = rawJamo || decomposeKorean(korean);
+                    const difficulty = (colIdx.difficulty >= 0 ? (cols[colIdx.difficulty] || '').trim() : '') || '基礎1-1';
+                    const category = colIdx.category >= 0 ? (cols[colIdx.category] || '').trim() : '';
+
+                    const key = `${korean}||${difficulty}`;
+                    if (existingKeys.has(key)) {
+                        skipCount++;
+                        continue;
+                    }
+
+                    await addWord({ korean, jamo, difficulty, category, created_at_ms: Date.now() + i });
+                    existingKeys.add(key);
+                    successCount++;
+                }
+
+                showStatus(`${successCount}問を登録しました（重複スキップ: ${skipCount}問）`);
+                await loadWords();
+            } catch (err) {
+                showStatus(err.message || 'CSVインポートに失敗しました', true);
+            } finally {
+                e.target.value = '';
+            }
+        });
+
+        loadWords();
+    </script>
+</body>
+</html>

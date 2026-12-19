@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ウリマルタイピング - プロ仕様版</title>
+    <style>
+        /* CSSリセット */
+        html,
+        body,
+        div,
+        span,
+        h1,
+        h2,
+        p,
+        input,
+        button,
+        label,
+        table,
+        thead,
+        tbody,
+        tr,
+        th,
+        td {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            font-size: 100%;
+            vertical-align: baseline;
+            background: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+            background-color: #f4f7f9;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            padding: 16px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 900px;
+            height: min(680px, calc(100dvh - 32px));
+            padding: 1.6rem 3rem;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 1.85rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* コース選択エリア */
+        .course-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 720px;
+        }
+
+        .course-step-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .course-main-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .course-main-btn {
+            padding: 0.9rem 2.2rem;
+            font-size: 1.2rem;
+        }
+
+        .course-sub-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .back-step-btn {
+            background-color: #7f8c8d;
+            color: white;
+            padding: 0.45rem 0.9rem;
+            font-size: 0.85rem;
+        }
+
+        /* タイマー表示 */
+        #timerDisplay {
+            font-size: 1.5rem;
+            color: #7f8c8d;
+            font-family: monospace;
+            margin-bottom: 0.3rem;
+            font-weight: bold;
+        }
+
+        #scoreDisplay {
+            font-size: 1.2rem;
+            color: #2c3e50;
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        #courseBadge {
+            font-size: 0.95rem;
+            color: #4a90e2;
+            font-weight: bold;
+            margin-top: 0.15rem;
+        }
+
+        .question-display {
+            margin-bottom: 0.5rem;
+            min-height: auto;
+        }
+
+        .jamo-guide {
+            font-size: 1.5rem;
+            color: #888;
+            letter-spacing: 0.2em;
+            min-height: 2.2rem;
+            font-family: monospace;
+        }
+
+        .main-question {
+            font-size: clamp(2.2rem, 5vh, 3.5rem);
+            font-weight: bold;
+            color: #333;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.25rem;
+            line-height: 1.15;
+        }
+
+        .typed {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .untyped {
+            color: #333;
+        }
+
+        .typed-hangul {
+            font-size: clamp(1.6rem, 3.5vh, 2.5rem);
+            color: #3498db;
+            font-weight: bold;
+            min-height: 2.5rem;
+            margin-bottom: 0.25rem;
+            line-height: 1.2;
+        }
+
+        /* キーボード */
+        .keyboard-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background-color: #333;
+            padding: 12px;
+            border-radius: 10px;
+            width: fit-content;
+            max-width: 100%;
+            margin: 0 auto;
+            flex-shrink: 0;
+        }
+
+        .keyboard-row {
+            display: flex;
+            flex-direction: row;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .key {
+            width: clamp(36px, 5.5vw, 55px);
+            height: clamp(36px, 6.5vh, 55px);
+            background-color: #eee;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.9rem, 1.8vh, 1.2rem);
+            font-weight: bold;
+            transition: all 0.05s;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .key-space {
+            width: clamp(180px, 38vw, 350px);
+        }
+
+        .key-shift {
+            width: clamp(54px, 8.5vw, 85px);
+            background-color: #7f8c8d;
+            color: #fff;
+        }
+
+        .key .en-label {
+            font-size: 0.7rem;
+            color: #999;
+            position: absolute;
+            top: 4px;
+            left: 6px;
+        }
+
+        .key.highlight {
+            background-color: #f1c40f !important;
+            color: #000;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px #f1c40f;
+            z-index: 10;
+        }
+
+        .hidden-input {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ボタン共通 */
+        .button {
+            padding: 0.65rem 1.25rem;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border-radius: 8px;
+            border: none;
+            transition: opacity 0.2s, background-color 0.2s;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background-color: #4a90e2;
+            color: white;
+        }
+
+        .btn-success {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            padding: 0.45rem 0.9rem;
+            font-size: 0.85rem;
+            z-index: 20;
+        }
+
+        .btn-top-right {
+            left: auto;
+            right: 16px;
+        }
+
+        .button:hover:not(:disabled) {
+            opacity: 0.85;
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .error-shake {
+            animation: shake 0.2s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        /* ランキングUI */
+        .nickname-form {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            margin: 0.35rem 0;
+        }
+
+        .nickname-input {
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            padding: 0.5rem 0.9rem;
+            font-size: 0.95rem;
+            width: 220px;
+            background-color: #fff;
+        }
+
+        .nickname-input:focus {
+            border-color: #4a90e2;
+        }
+
+        #registerStatus {
+            font-size: 0.9rem;
+            min-height: 1.2rem;
+            font-weight: bold;
+        }
+
+        .ranking-box {
+            width: 100%;
+            max-width: 720px;
+            margin: 0.2rem auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+
+        .ranking-tabs {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 0.45rem;
+        }
+
+        .ranking-tab {
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.82rem;
+        }
+
+        .ranking-tab.active {
+            background-color: #2c3e50;
+            color: #fff;
+        }
+
+        .ranking-table-wrap {
+            max-height: 155px;
+            overflow-y: auto;
+            border: 1px solid #e1e8ed;
+            border-radius: 8px;
+        }
+
+        .ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .ranking-table th,
+        .ranking-table td {
+            padding: 0.4rem 0.7rem;
+            border-bottom: 1px solid #eef2f5;
+        }
+
+        .ranking-table th {
+            background-color: #f8fafc;
+            color: #555;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .ranking-table tr:nth-child(1) td:first-child {
+            color: #d4af37;
+            font-weight: bold;
+        }
+
+        .ranking-table tr:nth-child(2) td:first-child {
+            color: #7f8c8d;
+            font-weight: bold;
+        }
+
+        .ranking-table tr:nth-child(3) td:first-child {
+            color: #b87333;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- コース選択画面 -->
+    <div id="menu" class="game-container">
+        <button type="button" class="button btn-secondary btn-top-right" onclick="location.href='manage.html'">問題管理</button>
+        <h1>ウリマルタイピング</h1>
+
+        <!-- ステップ1: 基礎1 / 基礎2 / 応用 の選択 -->
+        <div id="stepMainCourse" class="course-step">
+            <p class="course-step-title">コースを選択してください</p>
+            <div class="course-main-buttons">
+                <button class="button btn-primary course-main-btn" data-group="基礎1">基礎1</button>
+                <button class="button btn-primary course-main-btn" data-group="基礎2">基礎2</button>
+                <button class="button btn-primary course-main-btn" data-group="応用">応用</button>
+            </div>
+        </div>
+
+        <!-- ステップ2: 選択したグループのサブコース選択 -->
+        <div id="stepSubCourse" class="course-step hidden">
+            <p id="subCourseTitle" class="course-step-title">基礎1 のコースを選択</p>
+            <div id="subCourseButtons" class="course-sub-buttons"></div>
+            <button id="backToMainCourseBtn" class="button back-step-btn">← 基礎1 / 基礎2 / 応用 の選択に戻る</button>
+        </div>
+
+        <div class="ranking-box">
+            <h2 style="font-size:1.05rem;text-align:center;margin-bottom:0.4rem;">スコアランキング（ベスト5）</h2>
+            <div class="ranking-tabs" id="menuRankingTabs">
+                <button class="ranking-tab active" data-course="基礎1-1">基礎1-1</button>
+                <button class="ranking-tab" data-course="基礎1-2">基礎1-2</button>
+                <button class="ranking-tab" data-course="基礎2-1">基礎2-1</button>
+                <button class="ranking-tab" data-course="基礎2-2">基礎2-2</button>
+                <button class="ranking-tab" data-course="応用-1">応用-1</button>
+                <button class="ranking-tab" data-course="応用-2">応用-2</button>
+                <button class="ranking-tab" data-course="応用-3">応用-3</button>
+            </div>
+            <div class="ranking-table-wrap">
+                <table class="ranking-table">
+                    <thead>
+                        <tr>
+                            <th>順位</th>
+                            <th>ニックネーム</th>
+                            <th>スコア</th>
+                            <th>タイム</th>
+                        </tr>
+                    </thead>
+                    <tbody id="menuRankingBody">
+                        <tr><td colspan="4" style="text-align:center;">読み込み中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="game" class="game-container hidden">
+        <button id="backToMenuFromGameBtn" class="button btn-secondary back-to-menu-btn">コース選択に戻る</button>
+        <div>
+            <div id="timerDisplay">TIME: 00:00.0</div>
+            <div id="scoreDisplay">SCORE: 0</div>
+            <div id="courseBadge">COURSE: 基礎1-1</div>
+        </div>
+        <div class="question-display">
+            <div id="jamoGuide" class="jamo-guide">データを読み込み中...</div>
+            <div id="question" class="main-question">ウリマルタイピング</div>
+            <div id="typedHangul" class="typed-hangul"></div>
+        </div>
+        <div id="keyboard" class="keyboard-container"></div>
+
+        <button id="retryBtn" class="button btn-secondary hidden">途中でやり直す (Esc)</button>
+
+        <input type="password" id="hiddenInput" class="hidden-input" autocomplete="new-password" autofocus>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="message" class="game-container hidden">
+        <button id="backToMenuFromMessageBtn" class="button btn-secondary back-to-menu-btn">コース選択に戻る</button>
+
+        <div id="finalScore" class="message" style="font-size: 1.35rem; line-height: 1.45;">
+            ゲームクリア！（<span id="resultCourseName"></span>）<br>
+            <span id="finalScoreDisplay" style="color: #27ae60; font-weight: bold;"></span> /
+            <span id="finalTime" style="color: #e67e22; font-weight: bold;"></span><br>
+            <span id="totalType" style="color: #2c3e50; font-size: 0.95rem; font-weight: bold;"></span> ・
+            <span id="correctType" style="color: #c20909; font-size: 0.95rem; font-weight: bold;"></span> ・
+            <span id="missType" style="color: #008cff; font-size: 0.95rem; font-weight: bold;"></span>
+        </div>
+
+        <div class="nickname-form" id="nicknameForm">
+            <input type="text" id="nicknameInput" class="nickname-input" maxlength="20" placeholder="ニックネームを入力">
+            <button id="registerRankingBtn" class="button btn-success">ランキング登録</button>
+        </div>
+        <div id="registerStatus"></div>
+
+        <div class="ranking-box">
+            <div class="ranking-table-wrap">
+                <table class="ranking-table">
+                    <thead>
+                        <tr>
+                            <th>順位</th>
+                            <th>ニックネーム</th>
+                            <th>スコア</th>
+                            <th>タイム</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultRankingBody">
+                        <tr><td colspan="4" style="text-align:center;">読み込み中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <button id="replayBtn" class="button btn-primary">もう一度プレイする</button>
+    </div>
+
+    <script type="module">
+        // 追加したのはこの1行だけ（元の fetch 通信の代わり）
+        import { fetchWords, fetchRanking, addRanking } from './firebase-api.js';
+
+        const keyMap = {
+            'KeyQ': 'ㅂ', 'KeyW': 'ㅈ', 'KeyE': 'ㄷ', 'KeyR': 'ㄱ', 'KeyT': 'ㅅ',
+            'KeyY': 'ㅛ', 'KeyU': 'ㅕ', 'KeyI': 'ㅑ', 'KeyO': 'ㅐ', 'KeyP': 'ㅔ', 'BracketLeft': '[',
+            'KeyA': 'ㅁ', 'KeyS': 'ㄴ', 'KeyD': 'ㅇ', 'KeyF': 'ㄹ', 'KeyG': 'ㅎ',
+            'KeyH': 'ㅗ', 'KeyJ': 'ㅓ', 'KeyK': 'ㅏ', 'KeyL': 'ㅣ', 'Semicolon': ';',
+            'KeyZ': 'ㅋ', 'KeyX': 'ㅌ', 'KeyC': 'ㅊ', 'KeyV': 'ㅍ', 'KeyB': 'ㅠ',
+            'KeyN': 'ㅜ', 'KeyM': 'ㅡ', 'Comma': ',', 'Period': '.', 'Space': ' '
+        };
+
+        const complexJamoMap = {
+            'ㄳ': ['ㄱ', 'ㅅ'],
+            'ㄵ': ['ㄴ', 'ㅈ'],
+            'ㄶ': ['ㄴ', 'ㅎ'],
+            'ㄺ': ['ㄹ', 'ㄱ'],
+            'ㄻ': ['ㄹ', 'ㅁ'],
+            'ㄼ': ['ㄹ', 'ㅂ'],
+            'ㄽ': ['ㄹ', 'ㅅ'],
+            'ㄾ': ['ㄹ', 'ㅌ'],
+            'ㄿ': ['ㄹ', 'ㅍ'],
+            'ㅀ': ['ㄹ', 'ㅎ'],
+            'ㅄ': ['ㅂ', 'ㅅ'],
+            'ㅘ': ['ㅗ', 'ㅏ'],
+            'ㅙ': ['ㅗ', 'ㅐ'],
+            'ㅚ': ['ㅗ', 'ㅣ'],
+            'ㅝ': ['ㅜ', 'ㅓ'],
+            'ㅞ': ['ㅜ', 'ㅔ'],
+            'ㅟ': ['ㅜ', 'ㅣ'],
+            'ㅢ': ['ㅡ', 'ㅣ']
+        };
+
+        const shiftKeyMap = {
+            'KeyQ': 'ㅃ', 'KeyW': 'ㅉ', 'KeyE': 'ㄸ', 'KeyR': 'ㄲ', 'KeyT': 'ㅆ', 'KeyO': 'ㅒ', 'KeyP': 'ㅖ'
+        };
+
+        const rows = [
+            ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft'],
+            ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'],
+            ['ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'ShiftRight'],
+            ['Space']
+        ];
+
+        const subCourseConfig = {
+            '基礎1': [
+                { label: '1-1', course: '基礎1-1' },
+                { label: '1-2', course: '基礎1-2' }
+            ],
+            '基礎2': [
+                { label: '2-1', course: '基礎2-1' },
+                { label: '2-2', course: '基礎2-2' }
+            ],
+            '応用': [
+                { label: '応用-1 (1〜3文字)', course: '応用-1' },
+                { label: '応用-2 (4〜6文字)', course: '応用-2' },
+                { label: '応用-3 (7文字〜)', course: '応用-3' }
+            ]
+        };
+
+        const APPLIED_QUESTION_LIMIT = 15;
+
+        function shuffleArray(list) {
+            const arr = [...list];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function getAppliedCourseByLength(korean) {
+            const len = String(korean || '').replace(/\s+/g, '').length;
+            if (len >= 1 && len <= 3) return '応用-1';
+            if (len >= 4 && len <= 6) return '応用-2';
+            if (len >= 7) return '応用-3';
+            return null;
+        }
+
+        function matchesCourse(wordRow, course) {
+            const cat = (wordRow.category || '').trim();
+            const diff = (wordRow.difficulty || '').trim();
+
+            if (diff === course || cat === course) return true;
+
+            if (course.startsWith('応用-') && (diff === '応用' || cat === '応用')) {
+                return getAppliedCourseByLength(wordRow.korean) === course;
+            }
+
+            return false;
+        }
+
+        const keyboardEl = document.getElementById('keyboard');
+
+        rows.forEach(row => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'keyboard-row';
+            row.forEach(code => {
+                const keyDiv = document.createElement('div');
+                if (code === 'Space') {
+                    keyDiv.className = 'key key-space';
+                } else if (code.includes('Shift')) {
+                    keyDiv.className = 'key key-shift';
+                } else {
+                    keyDiv.className = 'key';
+                }
+                keyDiv.id = `key-${code}`;
+
+                let labelHtml = '';
+                if (code === 'Space') {
+                    labelHtml = 'Space';
+                } else if (code.includes('Shift')) {
+                    labelHtml = 'Shift';
+                } else {
+                    const ko = keyMap[code];
+                    const en = code.replace('Key', '');
+                    labelHtml = `<span class="en-label">${en}</span><span class="ko-label">${ko}</span>`;
+                }
+                keyDiv.innerHTML = labelHtml;
+                rowDiv.appendChild(keyDiv);
+            });
+            keyboardEl.appendChild(rowDiv);
+        });
+
+        const stepMainCourse = document.getElementById('stepMainCourse');
+        const stepSubCourse = document.getElementById('stepSubCourse');
+        const subCourseTitle = document.getElementById('subCourseTitle');
+        const subCourseButtons = document.getElementById('subCourseButtons');
+        const backToMainCourseBtn = document.getElementById('backToMainCourseBtn');
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const courseBadge = document.getElementById('courseBadge');
+        const resultCourseName = document.getElementById('resultCourseName');
+        const jamoGuideEl = document.getElementById('jamoGuide');
+        const questionEl = document.getElementById('question');
+        const typedHangulEl = document.getElementById('typedHangul');
+        const hiddenInput = document.getElementById('hiddenInput');
+        const gameEl = document.getElementById('game');
+        const menuEl = document.getElementById('menu');
+        const messageEl = document.getElementById('message');
+        const finalScoreDisplay = document.getElementById('finalScoreDisplay');
+        const finalTimeEl = document.getElementById('finalTime');
+        const totalType = document.getElementById('totalType');
+        const correctType = document.getElementById('correctType');
+        const missType = document.getElementById('missType');
+        const retryBtn = document.getElementById('retryBtn');
+        const replayBtn = document.getElementById('replayBtn');
+        const backToMenuBtns = document.querySelectorAll('.back-to-menu-btn');
+
+        const nicknameInput = document.getElementById('nicknameInput');
+        const registerRankingBtn = document.getElementById('registerRankingBtn');
+        const registerStatus = document.getElementById('registerStatus');
+        const menuRankingBody = document.getElementById('menuRankingBody');
+        const resultRankingBody = document.getElementById('resultRankingBody');
+        const menuRankingTabs = document.querySelectorAll('#menuRankingTabs .ranking-tab');
+
+        let allQuestions = [], remainingQuestions = [], currentKorean = '', targetJamo = [], currentTargetJamoCounts = [], typedJamoIndex = 0, selectedCourse = '基礎1-1';
+        let gameStarted = false, questionsLoaded = false;
+        let startTime, timerInterval;
+        let lastClearTimeSeconds = 0;
+        let scoreRegistered = false;
+
+        let score = 0;
+        let total_type_num = 0;
+        let correct_type_num = 0;
+        let miss_type_num = 0;
+
+        const keySound = new Audio('sounds/key.mp3');
+        const missSound = new Audio('sounds/miss.mp3');
+        keySound.volume = 0.4;
+        missSound.volume = 0.5;
+
+        const playSound = (audio) => {
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        };
+
+        const formatTime = (seconds) => {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+            const ms = Math.floor((seconds % 1) * 10).toString();
+            return `${m}:${s}.${ms}`;
+        };
+
+        const escapeHtml = (str) => {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        };
+
+        const syncRankingTab = (course) => {
+            menuRankingTabs.forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.course === course);
+            });
+        };
+
+        // 変更点1: /api/ranking (GET) → fetchRanking()
+        const renderRankingTable = async (course, tbodyEl) => {
+            tbodyEl.innerHTML = '<tr><td colspan="4" style="text-align:center;">読み込み中...</td></tr>';
+            try {
+                const rows = await fetchRanking(course);
+                const top5 = rows.slice(0, 5);
+
+                if (!top5.length) {
+                    tbodyEl.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#888;">まだ記録がありません</td></tr>';
+                    return;
+                }
+
+                tbodyEl.innerHTML = top5.map((row, index) => `
+                    <tr>
+                        <td>${index + 1}位</td>
+                        <td>${escapeHtml(row.nickname)}</td>
+                        <td>${row.score} 点</td>
+                        <td>${formatTime(Number(row.clear_time))}</td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                tbodyEl.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#e74c3c;">ランキングを取得できませんでした</td></tr>';
+            }
+        };
+
+        // 変更点2: /api/ranking (POST) → addRanking()
+        const registerScoreToRanking = async () => {
+            if (scoreRegistered) return;
+
+            const nickname = (nicknameInput.value || '').trim() || '名無し';
+            registerRankingBtn.disabled = true;
+            registerStatus.style.color = '#555';
+            registerStatus.textContent = '登録中...';
+
+            try {
+                await addRanking({
+                    nickname,
+                    difficulty: selectedCourse,
+                    score,
+                    clear_time: Number(lastClearTimeSeconds.toFixed(1))
+                });
+
+                scoreRegistered = true;
+                registerStatus.style.color = '#27ae60';
+                registerStatus.textContent = `「${nickname}」さんのスコア（${selectedCourse}）を登録しました！`;
+                await renderRankingTable(selectedCourse, resultRankingBody);
+            } catch (err) {
+                registerRankingBtn.disabled = false;
+                registerStatus.style.color = '#e74c3c';
+                registerStatus.textContent = err.message || '登録エラーが発生しました';
+            }
+        };
+
+        registerRankingBtn.addEventListener('click', registerScoreToRanking);
+        nicknameInput.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                registerScoreToRanking();
+            }
+        });
+
+        menuRankingTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                menuRankingTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                renderRankingTable(tab.dataset.course, menuRankingBody);
+            });
+        });
+
+        const startSelectedCourse = async (course) => {
+            selectedCourse = course;
+            syncRankingTab(selectedCourse);
+
+            menuEl.classList.add('hidden');
+            gameEl.classList.remove('hidden');
+            courseBadge.textContent = `COURSE: ${selectedCourse}`;
+            questionEl.textContent = '読み込み中...';
+            jamoGuideEl.textContent = 'データベースから問題を取得しています';
+
+            const loaded = await loadData(selectedCourse);
+            if (!loaded) {
+                retryBtn.classList.add('hidden');
+                backToMenuBtns.forEach(b => b.classList.remove('hidden'));
+                return;
+            }
+
+            resetGameToStart();
+        };
+
+        const openSubCourseStep = (group) => {
+            const list = subCourseConfig[group] || [];
+            subCourseTitle.textContent = `${group} のコースを選択してください`;
+            subCourseButtons.innerHTML = '';
+
+            list.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'button btn-primary';
+                btn.textContent = item.label;
+                btn.addEventListener('click', () => startSelectedCourse(item.course));
+                subCourseButtons.appendChild(btn);
+            });
+
+            stepMainCourse.classList.add('hidden');
+            stepSubCourse.classList.remove('hidden');
+        };
+
+        document.querySelectorAll('.course-main-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                openSubCourseStep(btn.dataset.group);
+            });
+        });
+
+        backToMainCourseBtn.addEventListener('click', () => {
+            stepSubCourse.classList.add('hidden');
+            stepMainCourse.classList.remove('hidden');
+        });
+
+        const goToMenu = () => {
+            clearInterval(timerInterval);
+            gameStarted = false;
+            gameEl.classList.add('hidden');
+            messageEl.classList.add('hidden');
+            menuEl.classList.remove('hidden');
+
+            stepSubCourse.classList.add('hidden');
+            stepMainCourse.classList.remove('hidden');
+
+            syncRankingTab(selectedCourse);
+            renderRankingTable(selectedCourse, menuRankingBody);
+        };
+
+        const resetGameToStart = () => {
+            clearInterval(timerInterval);
+            gameStarted = false;
+
+            score = 0;
+            total_type_num = 0;
+            correct_type_num = 0;
+            miss_type_num = 0;
+            lastClearTimeSeconds = 0;
+            scoreRegistered = false;
+            registerRankingBtn.disabled = false;
+            registerStatus.textContent = '';
+
+            gameEl.classList.remove('hidden');
+            messageEl.classList.add('hidden');
+            backToMenuBtns.forEach(btn => btn.classList.remove('hidden'));
+            retryBtn.classList.add('hidden');
+            courseBadge.textContent = `COURSE: ${selectedCourse}`;
+            timerDisplay.textContent = 'TIME: 00:00.0';
+            scoreDisplay.textContent = 'SCORE: 0';
+            typedHangulEl.textContent = '';
+            jamoGuideEl.textContent = `全${allQuestions.length}問`;
+            questionEl.textContent = 'スペースキーで開始';
+            document.querySelectorAll('.key').forEach(k => k.classList.remove('highlight'));
+            hiddenInput.focus();
+        };
+
+        const setQuestion = () => {
+            if (remainingQuestions.length === 0) {
+                const totalTime = (Date.now() - startTime) / 1000;
+                lastClearTimeSeconds = totalTime;
+                clearInterval(timerInterval);
+                gameEl.classList.add('hidden');
+                messageEl.classList.remove('hidden');
+                backToMenuBtns.forEach(btn => btn.classList.remove('hidden'));
+
+                resultCourseName.textContent = selectedCourse;
+                finalScoreDisplay.textContent = `最終スコア: ${score} 点`;
+                finalTimeEl.textContent = `クリアタイム: ${formatTime(totalTime)}`;
+
+                total_type_num = correct_type_num + miss_type_num;
+                totalType.textContent = `総タイプ数: ${total_type_num} 回`;
+                correctType.textContent = `正タイプ数: ${correct_type_num} 回`;
+                missType.textContent = `誤タイプ数: ${miss_type_num} 回`;
+
+                gameStarted = false;
+                renderRankingTable(selectedCourse, resultRankingBody);
+                nicknameInput.focus();
+                return;
+            }
+
+            const q = remainingQuestions.splice(Math.floor(Math.random() * remainingQuestions.length), 1)[0];
+            currentKorean = q.korean;
+
+            const rawJamo = q.jamo.split('');
+            targetJamo = [];
+
+            for (const char of rawJamo) {
+                if (complexJamoMap[char]) {
+                    targetJamo.push(...complexJamoMap[char]);
+                } else {
+                    targetJamo.push(char);
+                }
+            }
+
+            currentTargetJamoCounts = q.jamoCounts;
+            typedJamoIndex = 0;
+            updateDisplay();
+        };
+
+        const updateDisplay = () => {
+            questionEl.innerHTML = `<span class="untyped">${currentKorean}</span>`;
+            const typedPart = targetJamo.slice(0, typedJamoIndex).join('').replace(/ /g, '＿');
+            const untypedPart = targetJamo.slice(typedJamoIndex).join('').replace(/ /g, '＿');
+            jamoGuideEl.innerHTML = `<span class="typed">${typedPart}</span><span class="untyped">${untypedPart}</span>`;
+
+            let total = 0, chars = 0;
+            for (const c of currentTargetJamoCounts) {
+                total += c;
+                if (typedJamoIndex >= total) chars++;
+                else break;
+            }
+            typedHangulEl.textContent = currentKorean.substring(0, chars);
+            scoreDisplay.textContent = `SCORE: ${score}`;
+
+            document.querySelectorAll('.key').forEach(k => k.classList.remove('highlight'));
+
+            if (typedJamoIndex < targetJamo.length) {
+                const expected = targetJamo[typedJamoIndex];
+                let targetCode = null;
+                let requiresShift = false;
+
+                for (const code in keyMap) {
+                    if (keyMap[code] === expected) targetCode = code;
+                }
+
+                for (const code in shiftKeyMap) {
+                    if (shiftKeyMap[code] === expected) {
+                        targetCode = code;
+                        requiresShift = true;
+                    }
+                }
+
+                if (targetCode) {
+                    const targetKeyEl = document.getElementById(`key-${targetCode}`);
+                    if (targetKeyEl) targetKeyEl.classList.add('highlight');
+
+                    if (requiresShift) {
+                        document.getElementById('key-ShiftLeft')?.classList.add('highlight');
+                        document.getElementById('key-ShiftRight')?.classList.add('highlight');
+                    }
+                }
+            }
+        };
+
+        function updateKeyboardLabels(shiftPressed) {
+            for (const code in keyMap) {
+                if (code === 'Space') continue;
+                const label = document.querySelector(`#key-${code} .ko-label`);
+                if (!label) continue;
+                label.textContent = (shiftPressed && shiftKeyMap[code]) ? shiftKeyMap[code] : keyMap[code];
+            }
+        }
+
+        hiddenInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Shift') {
+                updateKeyboardLabels(true);
+            }
+
+            if (!questionsLoaded) return;
+
+            e.preventDefault();
+
+            if (e.code === 'Escape') {
+                resetGameToStart();
+                return;
+            }
+
+            if (!gameStarted) {
+                if (e.code === 'Space') {
+                    gameStarted = true;
+                    remainingQuestions = [...allQuestions];
+                    retryBtn.classList.remove('hidden');
+                    backToMenuBtns.forEach(btn => btn.classList.add('hidden'));
+                    startTime = Date.now();
+                    timerInterval = setInterval(() => {
+                        timerDisplay.textContent = `TIME: ${formatTime((Date.now() - startTime) / 1000)}`;
+                    }, 100);
+                    setQuestion();
+                }
+                return;
+            }
+
+            const expected = targetJamo[typedJamoIndex];
+
+            let typed = null;
+            if (e.shiftKey) {
+                typed = shiftKeyMap[e.code];
+            }
+            if (!typed) {
+                typed = keyMap[e.code];
+            }
+
+            if (!typed) return;
+
+            if (typed === expected) {
+                playSound(keySound);
+                score += 10;
+                correct_type_num++;
+                typedJamoIndex++;
+                updateDisplay();
+                if (typedJamoIndex === targetJamo.length) {
+                    score += 100;
+                    const typedTime = (Date.now() - startTime) / 1000;
+                    if (typedTime < 10) score += 50;
+                    setTimeout(setQuestion, 150);
+                }
+            } else {
+                playSound(missSound);
+                score -= 1;
+                miss_type_num++;
+                updateDisplay();
+                gameEl.classList.remove('error-shake');
+                void gameEl.offsetWidth;
+                gameEl.classList.add('error-shake');
+            }
+        });
+
+        hiddenInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Shift') {
+                updateKeyboardLabels(false);
+            }
+        });
+
+        // 変更点3: /api/words (GET) → fetchWords()
+        const loadData = async (course) => {
+            try {
+                const data = await fetchWords();
+                let selectedData = data.filter(d => matchesCourse(d, course));
+
+                if (course === '応用' || course.startsWith('応用-')) {
+                    selectedData = shuffleArray(selectedData).slice(0, APPLIED_QUESTION_LIMIT);
+                }
+
+                if (selectedData.length === 0) {
+                    allQuestions = [];
+                    questionsLoaded = false;
+                    questionEl.textContent = `${course} の問題が登録されていません`;
+                    jamoGuideEl.textContent = 'manage.html で問題を登録してください';
+                    return false;
+                }
+
+                allQuestions = selectedData.map(d => {
+                    const korean = d.korean;
+                    const jamo = d.jamo;
+
+                    const counts = korean.split('').map(c => {
+                        if (complexJamoMap[c]) return 2;
+                        const code = c.charCodeAt(0);
+                        if (code === 32) return 1;
+                        if (code < 0xAC00 || code > 0xD7A3) return 1;
+
+                        const offset = code - 0xAC00;
+                        const medialIdx = Math.floor(offset / 28) % 21;
+                        const finalIdx = offset % 28;
+
+                        let strokeCount = 1;
+                        const doubleVowels = [9, 10, 11, 14, 15, 16, 19];
+                        strokeCount += doubleVowels.includes(medialIdx) ? 2 : 1;
+
+                        if (finalIdx > 0) {
+                            const doubleBatchim = [3, 5, 6, 9, 10, 11, 12, 13, 14, 15, 18];
+                            strokeCount += doubleBatchim.includes(finalIdx) ? 2 : 1;
+                        }
+
+                        return strokeCount;
+                    });
+
+                    const physicalJamoList = [];
+                    for (const char of jamo.split('')) {
+                        if (complexJamoMap[char]) {
+                            physicalJamoList.push(...complexJamoMap[char]);
+                        } else {
+                            physicalJamoList.push(char);
+                        }
+                    }
+
+                    const calculatedTotal = counts.reduce((sum, count) => sum + count, 0);
+                    if (calculatedTotal !== physicalJamoList.length) {
+                        console.warn(
+                            `データ不整合のため除外: ${korean} (期待:${calculatedTotal}, 実際:${physicalJamoList.length})`
+                        );
+                        return null;
+                    }
+
+                    return { ...d, jamoCounts: counts };
+                }).filter(q => q !== null);
+
+                jamoGuideEl.textContent = `全${allQuestions.length}問`;
+                questionEl.textContent = 'スペースキーで開始';
+
+                if (allQuestions.length === 0) {
+                    questionEl.textContent = '問題データの打鍵数に不整合があります';
+                    questionsLoaded = false;
+                    return false;
+                }
+
+                questionsLoaded = true;
+                return true;
+            } catch (err) {
+                console.error(err);
+                questionEl.textContent = '読み込みエラー';
+                jamoGuideEl.textContent = 'Firestoreの設定を確認してください';
+                questionsLoaded = false;
+                return false;
+            }
+        };
+
+        backToMenuBtns.forEach(btn => btn.addEventListener('click', goToMenu));
+        retryBtn.addEventListener('click', resetGameToStart);
+        replayBtn.addEventListener('click', resetGameToStart);
+        document.body.addEventListener('click', (e) => {
+            if (!gameEl.classList.contains('hidden') && e.target !== nicknameInput) {
+                hiddenInput.focus();
+            }
+        });
+
+        // 初期表示で基礎1-1ランキングを取得
+        renderRankingTable('基礎1-1', menuRankingBody);
+    </script>
+</body>
+
+</html>
