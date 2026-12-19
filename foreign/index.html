@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>외국말 적기법 변환 - URI PORTAL</title>
+  <link rel="stylesheet" href="../../style.css">
+  <style>
+    .foreign-card { max-width: 760px; margin: 0 auto; }
+    .guide-box {
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: #334155;
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+    .guide-box a { color: #2563eb; font-weight: bold; }
+    .input-row { display: flex; gap: 8px; margin-top: 8px; }
+    #ipa-input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 18px;
+      font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+    }
+    .sub-btn {
+      padding: 0 16px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #334155;
+    }
+    .sub-btn:hover { background: #f1f5f9; }
+    #normalized-text { font-size: 13px; color: #64748b; margin-top: 6px; min-height: 18px; }
+    .result-panel {
+      margin-top: 18px;
+      padding: 18px;
+      background: #eff6ff;
+      border: 2px solid #bfdbfe;
+      border-radius: 12px;
+      text-align: center;
+    }
+    #result-text {
+      font-size: 32px;
+      font-weight: bold;
+      color: #1e3a8a;
+      margin: 6px 0 14px;
+      word-break: break-word;
+    }
+    .warnings-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fefce8;
+      border: 1px solid #fde047;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #854d0e;
+      line-height: 1.5;
+    }
+    .section-title { font-size: 15px; font-weight: bold; margin: 22px 0 8px; color: #1e293b; }
+    .bd-word { margin-bottom: 10px; }
+    .bd-word-title { font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 6px; }
+    .bd-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bd-chip {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 72px;
+      text-align: center;
+    }
+    .bd-ipa { font-size: 15px; font-weight: bold; color: #0f172a; }
+    .bd-arrow { font-size: 11px; color: #94a3b8; }
+    .bd-out { font-size: 17px; font-weight: bold; color: #2563eb; }
+    .bd-note { font-size: 11px; color: #64748b; margin-top: 2px; max-width: 120px; }
+    .palette-group { margin-bottom: 10px; }
+    .palette-label { font-size: 12px; font-weight: bold; color: #475569; margin-bottom: 4px; }
+    .palette-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .ipa-btn {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+      min-width: 36px;
+    }
+    .ipa-btn:hover { background: #e0f2fe; border-color: #38bdf8; }
+    .samples-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sample-btn {
+      padding: 5px 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #334155;
+    }
+    .sample-btn:hover { background: #e2e8f0; }
+    .footnote { font-size: 12px; color: #64748b; margin-top: 18px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>URI PORTAL</h1>
+    <span class="user-name">학생1</span>
+  </header>
+
+  <main>
+    <a href="../../index.html" class="back-link">← 포털로 돌아가기</a>
+
+    <div class="quiz-card foreign-card">
+      <h2 style="margin-top: 0;">외국말 적기법 변환（英語・BrE）</h2>
+
+      <div class="guide-box">
+        <strong>使い方：</strong>
+        <a href="https://www.oxfordlearnersdictionaries.com/" target="_blank" rel="noopener noreferrer">Oxford Learner's Dictionaries</a>
+        で単語を調べ、<strong>BrE（イギリス英語）</strong>の発音記号をそのまま貼り付けてください（<code>/ /</code>・強勢記号 <code>ˈ</code> <code>ˌ</code>・<code>(r)</code> は自動で整理されます）。
+      </div>
+
+      <label for="ipa-input" style="font-weight: bold;">発音記号（IPA）</label>
+      <div class="input-row">
+        <input type="text" id="ipa-input" placeholder="例：/flɒrɪdə/ や /kəlʌmbɪə/" autocomplete="off">
+        <button type="button" id="clear-btn" class="sub-btn">消去</button>
+      </div>
+      <div id="normalized-text"></div>
+
+      <div id="warnings-area" class="warnings-box"></div>
+
+      <div class="result-panel">
+        <div style="font-size: 13px; color: #475569;">変換結果（규칙 기반）</div>
+        <div id="result-text">—</div>
+        <button type="button" id="copy-btn" class="next-btn" disabled>結果をコピー</button>
+      </div>
+
+      <div class="section-title">変換の内訳（どの規則を使ったか）</div>
+      <div id="breakdown-area"></div>
+
+      <div class="section-title">テスト用例語（ワンクリック入力）</div>
+      <div id="samples-area" class="samples-row"></div>
+
+      <div class="section-title">発音記号ボタン（IPAパレット）</div>
+      <div id="ipa-palette"></div>
+
+      <p class="footnote">
+        ※ 規定表の規則に基づいて機械変換しています。すでに定着している慣用表記や固有名詞では一部異なる場合があります。<br>
+        ※ 基準資料：얼 -우리 말 배움터-「영어단어를 우리 글자로 적는 법」
+      </p>
+    </div>
+  </main>
+
+  <script src="rules.js"></script>
+  <script src="converter.js"></script>
+</body>
+</html>
